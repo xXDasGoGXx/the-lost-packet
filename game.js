@@ -6,13 +6,13 @@ const WEATHER=["Sunny, 21 C","Light rain, 9 C","Foggy, 4 C","Windy, 13 C","Snow,
 const FIBRE=["congestion: heavy","congestion: light","peak-hour traffic","a quiet night","a firmware update mid-flight"];
 
 function newRun() {
-  S.ttl = 16 + rand);
+  S.ttl = 16 + rand(9);
   S.wanCost = 4 + rand(5);
   S.loopCost = 5 + rand(5);
   S.dhcpTrap = 2 + rand(5);
   S.ghostShares = Math.random() < 0.7;
   S.gatewayKind = Math.random() < 0.5;
-  S.hasKey = false; S.knowsBackdor = false;
+  S.hasKey = false; S.knowsBackdoor = false;
   S.weather = WEATHER[rand(WEATHER.length)];
   S.fibre = FIBRE[rand(FIBRE.length)];
 }
