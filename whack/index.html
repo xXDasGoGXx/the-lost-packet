@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whack-a-Container</title>
+<style>
+  body { margin: 0; display: flex; justify-content: center; background: #0d0d12; color: #e8e8f0; font-family: system-ui, sans-serif; }
+  main { max-width: 30rem; width: 100%; padding: 1.5rem 1rem 3rem; }
+  h1 { font-size: 1.3rem; margin: 0 0 .25rem; }
+  .sub { color: #8888a0; font-size: .85rem; margin-bottom: 1rem; }
+  .bar { display: flex; justify-content: space-between; margin-bottom: .8rem; font-size: .9rem; color: #8888a0; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+  .cell { aspect-ratio: 1; background: #1a1a24; border: 1px solid #333444; border-radius: .6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; user-select: none; font-size: .8rem; text-align: center; padding: .3rem; }
+  .cell.up { background: #241a2a; border-color: #b06ae0; }
+  .cell.up.bad { background: #2a1a1a; border-color: #e05c5c; }
+  .cell .icon { font-size: 1.6rem; margin-bottom: .2rem; }
+  button.big { display: block; width: 100%; margin-top: 1rem; padding: .7rem; font-size: 1rem; background: #1a1a24; color: #e8e8f0; border: 1px solid #333444; border-radius: .5rem; cursor: pointer; }
+  button.big:hover { border-color: #7a9eff; }
+  a.back { color: #8888a0; font-size: .8rem; text-decoration: none; }
+  .over { color: #4caf7d; margin-top: .8rem; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<main>
+<  a class="back" href="../">&lt; All games</a>
+<  <h1>Whack-a-Container</h1>
+  <div class="sub">Containers keep going unhealthy. Tap them to restart before they cost you. Survive 30 seconds.</div>
+  <div class="bar"><span id="score">Score 0</span><span id="lives">Lives 3</span><span id="clock">30s</span></div>
+  <div class="grid" id="grid"></div>
+  <div class="over" id="over"></div>
+  <button class="big" id="start">Start shift</button>
+</main>
+<script>
+const NAMES = ["nginx", "postgres", "redis", "jellyfin", "pihole", "ollama", "syncthing", "zigbee2mqtt", "vaultwarden"];
+const grid = document.getElementById("grid");
+const scoreEl = document.getElementById("score");
+const livesEl = document.getElementById("lives");
+const clockEl = document.getElementById("clock");
+const overEl = document.getElementById("over");
+const startBtn = document.getElementById("start");
+let cells = [], score = 0, lives = 3, timeLeft = 30, running = false, spawnTimer = null, tickTimer = null;
+for (let i = 0; i < 9; i++) {
+  const c = document.createElement("div");
+  c.className = "cell";
+  c.innerHTML = '<div class="icon">.</div><div>idle</div>';
+  c.onclick = () => hit(i);
+  grid.appendChild(c);
+  cells.push(c);
+}
+function setUp(i, bad) {
+  const c = cells[i];
+  c.classList.add("up");
+  c.classList.toggle("bad", bad);
+  const name = NAMES[Math.floor(Math.random() * NAMES.length)];
+  c.innerHTML = '<div class="icon">' + (bad ? "!" : "x") + '</div><div>' + name + (bad ? "<br>CRASHED" : "<br>unhealthy") + "\n\nYour header reads: TTL"| + "</div>";
+  c.dataset.bad = bad ? "1" : "0";
+  c.dataset.done = "0";
+}
+function clearCell(i) {
+  const c = cells[i];
+  c.classList.remove("up", "bad");
+  c.innerHTML = '<div class="icon">.</div><div>idle</div>';
+  c.dataset.done = "1";
+}
+function hit(i) {
+  if (!running) return;
+  const c = cells[i];
+  if (!c.classList.contains("up")) return;
+  if (c.dataset.bad === "1") { score = Math.max(0, score - 2); }
+  else { score += 1; }
+  scoreEl.textContent = "Score " + score;
+  clearCell(i);
+}
+function spawn() {
+  const idle = [];
+  for (let i = 0; i < 9; i++) if (!cells[i].classList.contains("up")) idle.push(i);
+  if (idle.length === 0) return;
+  const i = idle[Math.floor(Math.random() * idle.length)];
+  const bad = Math.random() < 0.25;
+  setUp(i, bad);
+  const life = bad ? 1600 : 2200;
+  setTimeout(() => {
+    if (cells[i].classList.contains("up") && cells[i].dataset.done === "0") {
+      if (cells[i].dataset.bad === "1") {
+        lives -= 1;
+        livesEl.textContent = "Lives " + lives;
+        if (lives <= 0) end(false);
+      }
+      clearCell(i);
+    }
+  }, life);
+}
+function end(won) {
+  running = false;
+  clearInterval(spawnTimer);
+  clearInterval(tickTimer);
+  for (let i = 0; i < 9; i++) clearCell(i);
+  overEl.textContent = won
+    ? "SHIFT COMPLETE- score " + score + ". The estate is stable. Go to bed."
+    : "THE END - too many crashed containers. Score " + score + ". The on-call engineer sighs.";
+  startBtn.textContent = "Start another shift";
+}
+startBtn.onclick = () => {
+  if (running) return;
+  score = 0; lives = 3; timeLeft = 30; running = true;
+  scoreEl.textContent = "Score 0";
+  livesEl.textContent = "Lives 3";
+  clockEl.textContent = "30s";
+  overEl.textContent = "";
+  startBtn.textContent = "Shift running...";
+  spawnTimer = setInterval(spawn, 700);
+  tickTimer = setInterval(() => {
+    timeLeft -= 1;
+    clockEl.textContent = timeLeft + "s";
+    if (timeLeft <= 0) end(true);
+  }, 1000);
+};
+</script>
+</body>
+</html>
