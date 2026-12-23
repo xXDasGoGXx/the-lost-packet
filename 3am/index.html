@@ -1,0 +1,147 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3AM: The Server Room</title>
+<style>
+  body { margin: 0; display: flex; justify-content: center; background: #0a0a10; color: #e8e8f0; }
+  main { max-width: 42rem; width: 100%; padding: 1.5rem 1rem 3rem; }
+  h1 { font-size: 1.3rem; margin: 0 0 .25rem; }
+  .sub { color: #8888a0; font-size: .85rem; margin-bottom: 1.25rem; }
+  #story { white-space: pre-wrap; line-height: 1.55; margin-bottom: 1.25rem; font-size: 1rem; }
+  button { display: block; width: 100%; text-align: left; margin: .4rem 0; padding: .6rem .8rem; font-size: 1rem; background: #16161f; color: #e8e8f0; border: 1px solid #333444; border-radius: .5rem; cursor: pointer; }
+  button:hover { border-color: #7a9eff; }
+  .end { color: #4caf7d; }
+  .dead { color: #e05c5c; }
+  .stats { color: #8888a0; font-size: .8rem; margin-top: 2rem; }
+  a.back { color: #8888a0; font-size: .8rem; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+<  a class="back" href="../">&lt; All games</a>
+<  h1>3AM: The Server Room</h1>
+  <div class="sub">You are the sysadmin. It is 3am. Something is wrong. Every run is different.</div>
+  <div id="story"></div>
+  <div id="choices"></div>
+  <div class="stats" id="stats"></div>
+</main>
+<script>
+const S = {};
+function rand(n){ return Math.floor(Math.random()*n); }
+function shuffled(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=rand(i+1); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+const INCIDENTS = [
+  { name: "an expired TLS certificate", symptom: "Every browser screams about your services. Users are being scareed by a padlock with a slash through it." },
+  { name: "a rogue DHCP server", symptom: "Half your devices just got addresses from someone else's network. Nobody planned this." },
+  { name: "a stale DNS record", symptom: "One service points at a machine that was decommissioned last spring. It still answers. Wrongly." },
+  { name: "a full disk", symptom: "Logs are piling up like unread mail. Somewhere, a database is trying very hard to write." },
+  { name: "a container in a restart loop", symptom: "One container keeps dying and coming back, over and over, like a goldfish with anxiety." },
+  { name: "a runaway cron job", symptom: "Something scheduled for 3am every night is taking four hours, and tonight it started early." },
+];
+function newRun(){
+  S.incident = INCIDENTS[rand(INCIDENTS.length)];
+  S.coffee = 3 + rand(4);
+  S.patience = 10 + rand(6);
+  S.fixed = false;
+}
+const nodes = {
+  start: {
+    text: () => "It is 3:0 + S.patience + "am. Your phone buzzs: the monitoring alert you swiped away this evening has finally escalated to a human.\n\nThe incident: " + S.incident.name + ".\n\nSymptom: " + S.incident.symptom + "\n\nYou have " + S.coffee + " coffees' worth of focus and " + S.patience + " minutes before the on-call rotation notices you are awake.",
+    choices: [
+      { t: "SSH in and start with the logs", go: "logs" },
+      { t: "Check the monitoring dashboard first", go: "dashboard" },
+      { t: "Restart the whole server. Classic move.", go: "reboot" },
+    ],
+  },
+  logs: {
+    text: () => "The logs are a wall of text, but you are good at this. You grep for error, you grep for warn, you grep for the word 'panic' like it owes you money.\n\nThere. A pattern. The root cause is right there in plain sight, hidden behind three unrelated warnings that were red herrings the whole time.",
+    fx: () => { S.patience -= 3; },
+    choices: [
+      { t: "Fix it directly", go: "fix" },
+      { t: "Double-check with the dashboard first", go: "dashboard" },
+    ],
+  },
+  dashboard: {
+    text: () => "The dashboard is a sea of green, which is either reassuring or a lie. One panel is yellow. Yellow is the new red at 3am.\n\nThe yellow panel shows a metric you almost never look at: " + S.incident.name + ". Of course it does.",
+    fx: () => { S.patience -= 2; },
+    choices: [
+      { t: "Follow the yellow panel", go: "logs" },
+      { t: "Trust your gut and go straight for the fix", go: "fix" },
+    ],
+  },
+  reboot: {
+    text: () => "You restart the server. It comes back up. Everything is... exactly as broken as before, but now the fans are louder and you feel foolish.\n\nAt least the uptime graph will look interesting.",
+    fx: () => { S.patience -= 4; S.coffee = Math.max(1, S.coffee - 1); },
+    choices: [
+      { t: "Okay. Logs. Real work now.", go: "logs" },
+      { t: "Restart it once more, just in case", go: "reboot2" },
+    ],
+  },
+  reboot2: {
+    text: () => "Second reboot. Same result. The server has seen thinks.\n\nSomewhere in the datacentre, a UPs hums, disapprovingly.",
+    fx: () => { S.patience -= 2; },
+    choices: [ { t: "Logs. Now.", go: "logs" } ],
+  },
+  fix: {
+    text: () => "You make the change. It is small, surgical, and slightly embarrassing in retrospect - the kind of fix you will describe at work tomorrow as 'a nuanced investigation'.\n\nThe symptom clears. The yellow panel goes green. The padlock, if there ever was one, is un-slashed.",
+    fx: () => { S.fixed = true; },
+    choices: [
+      { t: "Write the postmortem while the adrenaline lasts", go: "postmortem" },
+      { t: "Go back to bed. You earned it.", go: "bed" },
+    ],
+  },
+  postmortem: {
+    text: () => "You write it up: timeline, root cause, one-line fix, and a promise to yourself to look at that yellow panel before it becomes a 3am phone call.\n\nIt takes ten minutes. Future-you will be grateful. Future-you always is, for about a week.",
+    end: "THE END - incident resolved, documentation complete. The server room sleeps.",
+  },
+  bed: {
+    text: () => "You close the laptop. In the dark, the server room fans sound almost like purring.\n\nYou dream in ASCII. It is a good dream.",
+    end: "THE END - fixed, and you even slept. Rare.",
+  },
+};
+let current = "start";
+const storyEl = document.getElementById("story");
+const choicesEl = document.getElementById("choices");
+const statsEl = document.getElementById("stats");
+function render() {
+  const n = nodes[current];
+  if (n.fx) n.fx();
+  storyEl.textContent = typeof n.text === "function" ? n.text() : n.text;
+  choicesEl.textContent = "";
+  if (S.patience <= 0 && !n.end) {
+    const p = document.createElement("div");
+    p.className = "dead";
+    p.textContent = "THE END - your patience ran out. You put the laptop down face-down and stare at the ceiling. The incident will resolve itself. Probably. Eventually.";
+    choicesEl.appendChild(p);
+    const again = document.createElement("button");
+    again.textContent = "Play again";
+    again.onclick = reset;
+    choicesEl.appendChild(again);
+    return;
+  }
+  if (n.end) {
+    const p = document.createElement("div");
+    p.className = "end";
+    p.textContent = n.end;
+    choicesEl.appendChild(p);
+    const again = document.createElement("button");
+    again.textContent = "Play again";
+    again.onclick = reset;
+    choicesEl.appendChild(again);
+  } else {
+    shuffled(n.choices).filter(c => !c.cond || c.cond()).forEach(c => {
+      const b = document.createElement("button");
+      b.textContent = "> " + c.t;
+      b.onclick = () => { current = typeof c.go === "function" ? c.go() : c.go; render(); };
+      choicesEl.appendChild(b);
+    });
+  }
+  statsEl.textContent = "Patience " + Math.max(0, S.patience) + " | Coffee " + S.coffee;
+}
+function reset() { newRun(); current = "start"; render(); }
+newRun();
+render();
+</script>
+</body>
+</html>
