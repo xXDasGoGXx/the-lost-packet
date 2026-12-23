@@ -12,21 +12,21 @@ function newRun() {
   S.dhcpTrap = 2 + rand(5);
   S.ghostShares = Math.random() < 0.7;
   S.gatewayKind = Math.random() < 0.5;
-  S.hasKey = false; S.knowsBackdobr = false;
+  S.hasKey = false; S.knowsBackdor = false;
   S.weather = WEATHER[rand(WEATHER.length)];
   S.fibre = FIBRE[rand(FIBRE.length)];
 }
 
 const nodes = {
   start: {
-    text: () => "You are packet #4096, born inside a request to check the weather. Somewhere out there in the dark fibre, a laptop waits for the answer.\n\nYour header reads: TTL " + S.ttl + ". Tonight's fibre: " + S.fibre + ". One mistake and you expire forever.\n\nThe switch in front of you offers two ports.",
+    text: () => "You are packet #4096, born inside a request to check the weather. Somewhere out there in the dark fibre, a laptop waits for the answer.\n\nYour header reads: TTL\n\nThe switch in front of you offers two ports.",
     choices: [
       { t: "Take the fast path - straight into the WAN", go: "wan" },
       { t: "Take the slow path - through the old copper bridge", go: "bridge" },
     ],
   },
   wan: {
-    text: () => "The fibre roars. You hit full speed and feel glorious - until a firewall miles away drops half its packets on principle. A red banner scrolls past: DROP BY POLICY.\n\nYou bounce off and tumble into a routing loop.",
+    text: () => "The fibre roars. You hit full speed and feel glorious - until a firewall miles away drops half its packets on principle. A red banner scrolls past: DROP! BY POLICY.\n\nYou bounce off and tumble into a routing loop.",
     fx: () => { S.ttl -= S.wanCost; },
     choices: [
       { t: "Keep looping - maybe the loop ends", go: "loop" },
@@ -35,16 +35,16 @@ const nodes = {
   },
   loop: {
     text: () => S.ghostShares
-      ? "The loop is elegant, in a horrifying way. Router A sends you to Router B. Router B sends you to Router A. Each lap costs you life.\n\nAfter three laps you see it: a tiny ICMP message, a traceroute ghost, whispering the bridge's secret port number."
-      : "The loop is elegant, in a horrifying way. Router A sends you to Router B. Router B sends you to Router A. Each lap costs you life.\n\nAfter three laps a traceroute ghost drifts past. 'No secret tonight, packet,' it sighs. 'Just loops.'",
+      ? "The loop is elegant, in a horrifying way. Router A sends you to Router B. Router B sends you to Router A. Each lap costs you life.\n\nAfter three laps you see it: a tiny ICPP message, a traceroute ghost, whispering the bridge's secret port number."
+      : "The loop is elegant, in a horrifying way. Router A sends you to Router B. Router B sends you to Router A. Each lap costs you life.\n\nAfter three laps a traceroute ghost drifts past. 'No secret tonight, packet', it sighs. 'Just loops.'",
     fx: () => { S.ttl -= S.loopCost; if (S.ghostShares) S.knowsBackdoor = true; },
     choices: [
       { t: "Memorise the secret and dive for the bridge", go: "bridge", cond: () => S.knowsBackdoor },
-      { t: "Ifnore the ghost. One more lap.", go: "loop2" },
+      { t: "Ignore the ghost. One more lap.", go: "loop2" },
     ],
   },
   loop2: {
-    text: () => "One more lap. And another. The ghost sighs in ICMP.\n\nYour TTL is thin as paper. The bridge port is right there, but you're running out of seconds to live.",
+    text: () => "One more lap. And another. The ghost sighs in ICMP.\n\nYour TTL\n\nThe bridge port is right there, but you're running out of seconds to live.",
     fx: () => { S.ttl -= S.loopCost; },
     choices: [
       { t: "Dive for the bridge, NOW", go: "bridge" },
@@ -54,7 +54,7 @@ const nodes = {
   bridge: {
     text: () => "The old copper bridge creaks under you. Slow, warm, safe. Halfway across, a rogue DHCP server offers you a free lease and a shortcut.\n\nIt smells suspicious. Everything free smells suspicious.",
     choices: [
-      { t: "Accept the free lease", go: "lease" },
+      { t:  "Accept the free lease", go: "lease" },
       { t: "Decline politely and keep crossing", go: "cross" },
       { t: "Ask the DHCP server for its secret", go: "dhcpsecret", cond: () => S.knowsBackdoor },
     ],
@@ -89,7 +89,7 @@ const nodes = {
     choices: [ { t: "Fly home", go: "home" } ],
   },
   bluff: {
-    text: () => "'Trust you,' says the gateway. 'Everyone says that.' It runs a reverse DNS lookup on you.\n\nThe lookup takes a while. You lose TTL while it thinks.",
+    text: () => "'Trust you,' says the gateway. 'Everyone says that.' It runs a reverse DNS lookup on you.\n\nThe lookup takes a while. You lose TTL\n\nThe gateway thinks.",
     fx: () => { S.ttl -= 5; },
     choices: [
       { t: "Keep bluffing", go: () => (S.ttl > 0 ? "bluff2" : "expire") },
@@ -104,7 +104,7 @@ const nodes = {
     choices: [ { t: "Scurry through", go: () => (S.ttl > 0 ? "home" : "expire") } ],
   },
   slip: {
-    text: () => "Every 300 seconds the gateway refreshes its ARP cache, and for 40 milliseconds it looks the other way.\n\nYou count the seconds. You dive.\n\nYou're through - but the window slammed shut behind you and clipped your TTL.",
+    text: () => "Every 300 seconds the gateway refreshes its ARP cache, and for 40 milliseconds it looks the other way.\n\nYou count the seconds. You dive.\n\nYou're through - but the window slammed shut behind you and clipped your TTL\n\nThe window closes.",
     fx: () => { S.ttl -= 3; },
     choices: [ { t: "Sprint the last hop", go: () => (S.ttl > 0 ? "home" : "expire") } ],
   },
@@ -146,7 +146,7 @@ function render() {
       choicesEl.appendChild(b);
     });
   }
-  statsEl.textContent = "TTL " + Math.max(0, S.ttl) + (S.hasKey ? "  |  ARP key" : "");
+  statsEl.textContent = "TTL " + Math.max(0, S.ttl) + (S.hasKey ? " | ARP key" : "");
 }
 
 function reset() {
@@ -154,6 +154,3 @@ function reset() {
   current = "start";
   render();
 }
-
-newRun();
-render();
