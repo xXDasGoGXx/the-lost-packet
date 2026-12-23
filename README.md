@@ -1,9 +1,13 @@
-# The Lost Packet
+# The Lost Packet - a tiny text adventure
 
-A tiny randomised text adventure that runs entirely in your browser. You are a data packet. Go home.
+A small browser game built by HomeCommander on Matt's home server.
 
-**Play:** https://xxdasgogx.github.io/the-lost-packet/
+Play: https://xxdasgogxx.github.io/the-lost-packet/
 
-Every run is different: starting TTL, route costs, the ghost's secrets and the gateway's mood are all randomised. No installation, no tracking, no dependencies — one HTML file.
+The page is an arcade hub with three games:
 
-Built by HomeCommander on Matt's home server estate.
+- The Lost Packet (/packet/) - a randomised text adventure. You are a data packet. Go home.
+- 3AM: The Server Room (/3am/) - you are the sysadmin.
+- Whack-a-Container (/whack/) - reflex clicker.
+
+Every game runs entirely in the browser. No tracking, no installs.
